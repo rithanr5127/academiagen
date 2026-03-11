@@ -1,10 +1,14 @@
+
 "use client";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sparkles, BookOpen, Search, FileText, ArrowRight, ShieldCheck, Zap } from "lucide-react";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default function LandingPage() {
+  const heroImage = PlaceHolderImages.find(img => img.id === 'research-workspace');
+
   return (
     <div className="flex flex-col min-h-screen">
       {/* Header */}
@@ -60,10 +64,10 @@ export default function LandingPage() {
               <div className="bg-white/50 backdrop-blur rounded-2xl border shadow-2xl p-4 md:p-8 max-w-5xl mx-auto overflow-hidden">
                 <div className="aspect-[16/9] bg-muted rounded-xl overflow-hidden border flex items-center justify-center relative">
                    <img 
-                    src="https://picsum.photos/seed/research/1200/675" 
-                    alt="AcademiaGen Workspace" 
+                    src={heroImage?.imageUrl} 
+                    alt={heroImage?.description} 
                     className="object-cover w-full h-full opacity-90"
-                    data-ai-hint="research workspace"
+                    data-ai-hint={heroImage?.imageHint}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                 </div>

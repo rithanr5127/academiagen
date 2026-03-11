@@ -3,14 +3,14 @@
     {
       "id": "research-workspace",
       "description": "Modern clean digital workspace for researchers",
-      "imageUrl": "https://picsum.photos/seed/research/1200/675",
-      "imageHint": "research workspace"
+      "imageUrl": "https://picsum.photos/seed/academic-workspace/1200/675",
+      "imageHint": "research laboratory"
     },
     {
       "id": "student-writing",
       "description": "Student writing a research paper on a laptop",
       "imageUrl": "https://picsum.photos/seed/writing/600/400",
-      "imageHint": "student writing"
+      "imageHint": "scholar writing"
     }
   ]
 }
