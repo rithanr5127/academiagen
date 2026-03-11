@@ -73,9 +73,14 @@ const prompt = ai.definePrompt({
     })
   },
   output: {schema: EnhancePaperContentWithAIOutputSchema},
-  prompt: `You are an expert academic writing assistant. Your task is to apply the following writing operation to the provided text, ensuring the output maintains a professional, academic tone and is grammatically correct.
-
-Instruction:
+  config: {
+    maxSteps: 5,
+  },
+  system: `You are an expert academic writing assistant. Your task is to process text according to specific instructions while maintaining a professional, objective, and scholarly tone. 
+  
+  If the instruction requires real-time information or research, use the 'webSearch' tool. 
+  Always output your final result as a valid JSON object matching the requested schema.`,
+  prompt: `Instruction:
 {{{instruction}}}
 
 Text to process:
@@ -83,7 +88,7 @@ Text to process:
 {{{text}}}
 """
 
-Output ONLY the enhanced text based on the instruction, directly in the 'enhancedText' field of a JSON object.`,
+Please provide the enhanced version of the text above.`,
 });
 
 const enhancePaperContentWithAIFlow = ai.defineFlow(
@@ -96,25 +101,25 @@ const enhancePaperContentWithAIFlow = ai.defineFlow(
     let instruction = "";
     switch (input.operation) {
       case 'expand':
-        instruction = "Expand the following academic text, adding more detail, depth, and scholarly insights while maintaining an academic tone and style. Provide the expanded text.";
+        instruction = "Expand the following academic text, adding more detail, depth, and scholarly insights while maintaining an academic tone and style.";
         break;
       case 'rewriteAcademic':
-        instruction = "Rewrite the following academic text to be more formal, concise, and academic, ensuring precise language, appropriate terminology, and a scholarly tone. Provide the rewritten text.";
+        instruction = "Rewrite the following academic text to be more formal, concise, and academic, ensuring precise language and appropriate terminology.";
         break;
       case 'improveClarity':
-        instruction = "Refine the following academic text to improve its clarity, conciseness, and flow. Remove any ambiguities, unnecessary words, or jargon where possible, ensuring easy comprehension for an academic audience. Provide the improved text.";
+        instruction = "Refine the following academic text to improve its clarity, conciseness, and flow.";
         break;
       case 'correctGrammar':
-        instruction = "Correct any grammatical errors, spelling mistakes, and punctuation issues in the following academic text. Ensure the corrections do not alter the original meaning or academic tone. Provide the corrected text.";
+        instruction = "Correct any grammatical errors, spelling mistakes, and punctuation issues in the following academic text.";
         break;
       case 'summarize':
-        instruction = "Summarize the following academic text concisely, capturing the main points, arguments, and conclusions in a way suitable for a research paper section. Provide the summary.";
+        instruction = "Summarize the following academic text concisely, capturing the main points and arguments.";
         break;
       case 'notesToParagraph':
-        instruction = "Convert the following raw research notes or bullet points into a well-structured, coherent, and grammatically correct academic paragraph. Ensure a logical flow of ideas. Provide the structured paragraph.";
+        instruction = "Convert the following raw research notes or bullet points into a well-structured, coherent academic paragraph.";
         break;
       case 'realTimeResearch':
-        instruction = "Use the 'webSearch' tool to find the most recent (2024-2025) information, facts, or data related to the text. Then, integrate these real-time insights into the text to make it current and authoritative. Ensure the tone remains strictly academic.";
+        instruction = "Use the 'webSearch' tool to find the most recent (2024-2025) information or data related to the text and integrate these insights into the content to make it current and authoritative.";
         break;
     }
 
@@ -124,7 +129,7 @@ const enhancePaperContentWithAIFlow = ai.defineFlow(
     });
 
     if (!output) {
-      throw new Error('AI did not return any output for content enhancement.');
+      throw new Error('The AI was unable to generate enhanced content. Please try again with different text.');
     }
     return output;
   }
