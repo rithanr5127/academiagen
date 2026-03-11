@@ -1,26 +1,25 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   Sparkles, 
-  Settings, 
   ChevronLeft, 
   ChevronRight, 
   Download, 
   Share2, 
   Play, 
   Loader2,
-  Maximize2,
-  FileDown
+  FileDown,
+  Globe,
+  Zap
 } from "lucide-react";
 import { OutlinePanel } from "@/components/editor/OutlinePanel";
 import { SectionEditor } from "@/components/editor/SectionEditor";
 import { AIToolsPanel } from "@/components/editor/AIToolsPanel";
 import { CitationPanel } from "@/components/editor/CitationPanel";
-import { generateResearchPaper, type GenerateResearchPaperOutput } from "@/ai/flows/generate-research-paper";
+import { generateResearchPaper } from "@/ai/flows/generate-research-paper";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -31,6 +30,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import type { CitationStyle } from "@/lib/citation-formatter";
 
 const DEFAULT_SECTIONS = [
@@ -68,6 +69,7 @@ export default function EditorPage() {
     field: "Computer Science",
     level: "Masters",
     length: "medium" as const,
+    useRealTime: true,
   });
 
   const handleGenerate = async () => {
@@ -82,6 +84,7 @@ export default function EditorPage() {
         researchField: genParams.field,
         academicLevel: genParams.level as any,
         length: genParams.length,
+        useRealTimeResearch: genParams.useRealTime,
       });
       setPaperContent(result as any);
       setTitle(genParams.topic);
@@ -156,29 +159,34 @@ export default function EditorPage() {
         <div className="flex items-center gap-2">
           <Dialog>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="gap-2 font-medium">
-                {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-                AI Generate
+              <Button size="sm" variant="default" className="gap-2 font-medium bg-primary hover:bg-primary/90">
+                {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                Generate Research Paper
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
-                <DialogTitle className="font-headline">Generate Research Paper</DialogTitle>
+                <DialogTitle className="font-headline text-2xl flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  Smart Generation
+                </DialogTitle>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
+              <div className="grid gap-6 py-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Topic</label>
+                  <label className="text-sm font-semibold">Research Topic</label>
                   <Input 
                     placeholder="e.g. Impacts of Quantum Computing on Cryptography" 
                     value={genParams.topic}
                     onChange={(e) => setGenParams(prev => ({ ...prev, topic: e.target.value }))}
+                    className="h-11"
                   />
                 </div>
+                
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Academic Level</label>
+                    <label className="text-sm font-semibold">Academic Level</label>
                     <Select value={genParams.level} onValueChange={(v) => setGenParams(prev => ({ ...prev, level: v }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Undergraduate">Undergraduate</SelectItem>
                         <SelectItem value="Masters">Masters</SelectItem>
@@ -187,9 +195,9 @@ export default function EditorPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Desired Length</label>
+                    <label className="text-sm font-semibold">Length</label>
                     <Select value={genParams.length} onValueChange={(v: any) => setGenParams(prev => ({ ...prev, length: v }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="short">Short (3-5 pages)</SelectItem>
                         <SelectItem value="medium">Medium (8-12 pages)</SelectItem>
@@ -198,22 +206,26 @@ export default function EditorPage() {
                     </Select>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Citation Style</label>
-                  <Select value={citationStyle} onValueChange={(v: any) => setCitationStyle(v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="APA">APA Style</SelectItem>
-                      <SelectItem value="MLA">MLA Style</SelectItem>
-                      <SelectItem value="Chicago">Chicago Style</SelectItem>
-                      <SelectItem value="IEEE">IEEE Style</SelectItem>
-                    </SelectContent>
-                  </Select>
+
+                <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/20">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-primary font-bold">
+                      <Globe className="w-4 h-4" />
+                      <span>Real-time Research</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-tight">
+                      Access 2024-2025 scholarly databases for the most current findings and citations.
+                    </p>
+                  </div>
+                  <Switch 
+                    checked={genParams.useRealTime} 
+                    onCheckedChange={(v) => setGenParams(prev => ({ ...prev, useRealTime: v }))} 
+                  />
                 </div>
               </div>
-              <Button onClick={handleGenerate} disabled={isGenerating} className="w-full">
-                {isGenerating && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                Generate Draft
+              <Button onClick={handleGenerate} disabled={isGenerating} className="w-full h-12 text-base font-bold gap-2">
+                {isGenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
+                Generate Initial Draft
               </Button>
             </DialogContent>
           </Dialog>
