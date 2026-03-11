@@ -38,7 +38,11 @@ export async function suggestScholarlyCitations(
 
 const prompt = ai.definePrompt({
   name: 'suggestScholarlyCitationsPrompt',
-  input: {schema: SuggestScholarlyCitationsInputSchema},
+  input: {
+    schema: SuggestScholarlyCitationsInputSchema.extend({
+      keywordString: z.string()
+    })
+  },
   output: {schema: SuggestScholarlyCitationsOutputSchema},
   prompt: `You are an expert academic research assistant. Your task is to suggest relevant scholarly citations based on the provided research paper content and keywords.
 
@@ -51,7 +55,7 @@ Research Paper Content:
 {{{paperContent}}}
 ---
 
-Keywords: {{{keywords.join(', ')}}
+Keywords: {{{keywordString}}}
 
 Generate the output in the specified JSON format, including the title, authors, year, DOI (if known), and the source of the citation. For relevanceScore, provide a score between 0 and 1 indicating how relevant you believe the citation is to the provided content. If DOI is not directly known, you can omit it. If the source is not explicit, use 'Academic Database'.`,
 });
@@ -63,7 +67,10 @@ const suggestScholarlyCitationsFlow = ai.defineFlow(
     outputSchema: SuggestScholarlyCitationsOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await prompt({
+      ...input,
+      keywordString: input.keywords.join(', ')
+    });
     return output!;
   }
 );
