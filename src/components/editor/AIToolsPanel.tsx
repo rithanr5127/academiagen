@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, Wand2, Type, Eraser, AlignLeft, FileText, Loader2, Globe } from "lucide-react";
+import { Sparkles, Wand2, Type, Eraser, AlignLeft, FileText, Loader2, Globe, ArrowRight } from "lucide-react";
 import { enhancePaperContentWithAI, type EnhancePaperContentWithAIInput } from "@/ai/flows/enhance-paper-content-with-ai";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 interface AIToolsPanelProps {
   selectedText: string;
@@ -17,20 +18,63 @@ export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
   const [loading, setLoading] = useState<string | null>(null);
 
   const tools = [
-    { id: 'realTimeResearch', label: 'Real-time Research', icon: Globe, operation: 'realTimeResearch' as const, highlight: true },
-    { id: 'expand', label: 'Expand Paragraph', icon: AlignLeft, operation: 'expand' as const },
-    { id: 'rewriteAcademic', label: 'Rewrite Academically', icon: Sparkles, operation: 'rewriteAcademic' as const },
-    { id: 'improveClarity', label: 'Improve Clarity', icon: Wand2, operation: 'improveClarity' as const },
-    { id: 'correctGrammar', label: 'Correct Grammar', icon: Type, operation: 'correctGrammar' as const },
-    { id: 'summarize', label: 'Summarize Section', icon: FileText, operation: 'summarize' as const },
-    { id: 'notesToParagraph', label: 'Notes → Paragraph', icon: Eraser, operation: 'notesToParagraph' as const },
+    { 
+      id: 'realTimeResearch', 
+      label: 'Update with Live Data', 
+      icon: Globe, 
+      operation: 'realTimeResearch' as const, 
+      highlight: true,
+      description: 'Search 2024-2025 databases'
+    },
+    { 
+      id: 'expand', 
+      label: 'Expand Section', 
+      icon: AlignLeft, 
+      operation: 'expand' as const,
+      description: 'Add depth and complexity'
+    },
+    { 
+      id: 'rewriteAcademic', 
+      label: 'Formalize Tone', 
+      icon: Sparkles, 
+      operation: 'rewriteAcademic' as const,
+      description: 'Make it sound PhD-level'
+    },
+    { 
+      id: 'improveClarity', 
+      label: 'Simplify Clarity', 
+      icon: Wand2, 
+      operation: 'improveClarity' as const,
+      description: 'Better flow and logic'
+    },
+    { 
+      id: 'correctGrammar', 
+      label: 'Proofread', 
+      icon: Type, 
+      operation: 'correctGrammar' as const,
+      description: 'Grammar and style fix'
+    },
+    { 
+      id: 'summarize', 
+      label: 'Summarize', 
+      icon: FileText, 
+      operation: 'summarize' as const,
+      description: 'Condense into core points'
+    },
+    { 
+      id: 'notesToParagraph', 
+      label: 'Notes to Prose', 
+      icon: Eraser, 
+      operation: 'notesToParagraph' as const,
+      description: 'Convert bullets to flow'
+    },
   ];
 
   const handleEnhancement = async (operation: EnhancePaperContentWithAIInput['operation']) => {
     if (!selectedText) {
       toast({
-        title: "No text selected",
-        description: "Please select text in the editor or ensure the section has content to enhance.",
+        title: "Selection Required",
+        description: "Click into an editor section or highlight text to enhance it.",
         variant: "destructive",
       });
       return;
@@ -41,13 +85,13 @@ export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
       const result = await enhancePaperContentWithAI({ text: selectedText, operation });
       onEnhanced(result.enhancedText);
       toast({
-        title: operation === 'realTimeResearch' ? "Research Integrated" : "Content Enhanced",
-        description: "Your text has been updated with AI insights.",
+        title: "Section Enhanced",
+        description: `Successfully applied ${operation} logic.`,
       });
     } catch (error) {
       toast({
-        title: "Enhancement failed",
-        description: "Something went wrong while communicating with the AI.",
+        title: "AI Processing Error",
+        description: "The AI was unable to complete the request. Please try a different section.",
         variant: "destructive",
       });
     } finally {
@@ -56,37 +100,57 @@ export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
   };
 
   return (
-    <div className="flex flex-col h-full bg-card border-l">
-      <div className="p-4 border-b bg-muted/30 flex items-center gap-2">
-        <Sparkles className="w-4 h-4 text-primary" />
-        <span className="font-headline font-semibold text-sm">AI Writing Assistant</span>
+    <div className="flex flex-col h-full bg-card">
+      <div className="p-5 border-b bg-muted/10">
+        <div className="flex items-center justify-between mb-2">
+          <span className="font-headline font-bold text-xs uppercase tracking-widest text-muted-foreground">Contextual Tools</span>
+          <Badge variant="outline" className="text-[9px] bg-primary/5 text-primary border-primary/20">Active Focus</Badge>
+        </div>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          These tools target the section you are currently editing. Use them to refine your draft.
+        </p>
       </div>
+      
       <ScrollArea className="flex-1">
-        <div className="p-4 space-y-3">
-          <p className="text-xs text-muted-foreground mb-4">
-            Select content to enhance or use tools to refine your writing with real-time access.
-          </p>
+        <div className="p-4 space-y-2">
           {tools.map((tool) => (
-            <Button
+            <button
               key={tool.id}
-              variant={tool.highlight ? "default" : "outline"}
-              className={`w-full justify-start gap-3 h-auto py-3 px-4 font-normal ${tool.highlight ? 'bg-primary/10 border-primary/20 hover:bg-primary/20 text-primary shadow-none' : ''}`}
               disabled={!!loading}
               onClick={() => handleEnhancement(tool.operation)}
+              className={`w-full group text-left p-3 rounded-xl border transition-all duration-200 flex items-center gap-4 ${
+                tool.highlight 
+                ? 'bg-primary/5 border-primary/20 hover:bg-primary/10 hover:border-primary/40' 
+                : 'bg-background border-border hover:border-primary/30 hover:shadow-sm'
+              } disabled:opacity-50 disabled:cursor-not-allowed`}
             >
-              {loading === tool.id ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <tool.icon className={`w-4 h-4 ${tool.highlight ? 'text-primary' : 'text-primary'}`} />
-              )}
-              <div className="flex flex-col items-start">
-                <span className="font-medium text-sm">{tool.label}</span>
-                {tool.highlight && <span className="text-[10px] opacity-70">Real-time web access enabled</span>}
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                tool.highlight ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-muted/50 text-primary group-hover:bg-primary/10'
+              }`}>
+                {loading === tool.id ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <tool.icon className="w-5 h-5" />
+                )}
               </div>
-            </Button>
+              <div className="flex-1 overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-xs text-foreground group-hover:text-primary transition-colors">{tool.label}</span>
+                  <ArrowRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-30 group-hover:translate-x-0 transition-all" />
+                </div>
+                <p className="text-[10px] text-muted-foreground truncate">{tool.description}</p>
+              </div>
+            </button>
           ))}
         </div>
       </ScrollArea>
+      
+      <div className="p-5 border-t bg-muted/5">
+        <div className="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-tighter">
+          <Globe className="w-3 h-3" />
+          <span>Real-time Insight Engine v2.0</span>
+        </div>
+      </div>
     </div>
   );
 }

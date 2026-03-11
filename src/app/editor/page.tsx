@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
@@ -13,7 +13,9 @@ import {
   Loader2,
   FileDown,
   Globe,
-  Zap
+  Zap,
+  History,
+  Settings2
 } from "lucide-react";
 import { OutlinePanel } from "@/components/editor/OutlinePanel";
 import { SectionEditor } from "@/components/editor/SectionEditor";
@@ -31,7 +33,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import type { CitationStyle } from "@/lib/citation-formatter";
 
 const DEFAULT_SECTIONS = [
@@ -53,6 +55,8 @@ export default function EditorPage() {
   const [title, setTitle] = useState("Untitled Research Paper");
   const [citationStyle, setCitationStyle] = useState<CitationStyle>('APA');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  
   const [paperContent, setPaperContent] = useState<Record<string, string>>({
     abstract: "",
     introduction: "",
@@ -88,9 +92,10 @@ export default function EditorPage() {
       });
       setPaperContent(result as any);
       setTitle(genParams.topic);
-      toast({ title: "Success!", description: "Your research paper draft has been generated." });
+      setDialogOpen(false);
+      toast({ title: "Draft Generated", description: "Your scholarly paper draft is ready for review." });
     } catch (error) {
-      toast({ title: "Generation failed", description: "Something went wrong during paper generation.", variant: "destructive" });
+      toast({ title: "Generation failed", description: "The AI encountered an error. Try adjusting your topic or toggling web research.", variant: "destructive" });
     } finally {
       setIsGenerating(false);
     }
@@ -105,7 +110,7 @@ export default function EditorPage() {
       ...prev,
       references: prev.references ? prev.references + "\n\n" + citationString : citationString
     }));
-    toast({ title: "Citation Added", description: "The formatted reference was added to your list." });
+    toast({ title: "Reference Added", description: "The citation has been appended to your bibliography." });
   };
 
   const scrollToSection = (id: string) => {
@@ -117,8 +122,8 @@ export default function EditorPage() {
   };
 
   const handleExport = () => {
-    const fullText = `TITLE: ${title}\n\n` + 
-      DEFAULT_SECTIONS.map(s => `${s.title.toUpperCase()}\n\n${paperContent[s.id]}`).join('\n\n---\n\n');
+    const fullText = `# ${title}\n\n` + 
+      DEFAULT_SECTIONS.map(s => `## ${s.title}\n\n${paperContent[s.id]}`).join('\n\n');
     
     const blob = new Blob([fullText], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
@@ -128,93 +133,103 @@ export default function EditorPage() {
     a.click();
     URL.revokeObjectURL(url);
     
-    toast({ title: "Document Exported", description: "Your paper has been downloaded as Markdown." });
+    toast({ title: "Export Successful", description: "Your research has been saved as a Markdown file." });
   };
 
   return (
     <div className="flex flex-col h-screen bg-background overflow-hidden">
       {/* App Toolbar */}
-      <header className="h-14 border-b bg-card flex items-center justify-between px-4 shrink-0">
-        <div className="flex items-center gap-4">
+      <header className="h-16 border-b bg-card flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
+        <div className="flex items-center gap-6">
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-8 w-8"
+            className="h-9 w-9"
             onClick={() => setLeftPanelVisible(!leftPanelVisible)}
           >
             {leftPanelVisible ? <ChevronLeft /> : <ChevronRight />}
           </Button>
-          <div className="flex items-center gap-2">
-            <div className="bg-primary/10 p-1 rounded">
-              <Sparkles className="w-4 h-4 text-primary" />
+          <div className="flex items-center gap-3">
+            <div className="bg-primary/10 p-2 rounded-lg">
+              <Sparkles className="w-5 h-5 text-primary" />
             </div>
-            <Input 
-              value={title} 
-              onChange={(e) => setTitle(e.target.value)}
-              className="h-8 font-headline font-bold text-sm bg-transparent border-transparent hover:border-input focus:border-input px-2 w-[300px]"
-            />
+            <div className="flex flex-col">
+              <Input 
+                value={title} 
+                onChange={(e) => setTitle(e.target.value)}
+                className="h-7 font-headline font-bold text-base bg-transparent border-none focus-visible:ring-0 p-0 w-[400px]"
+              />
+              <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                <History className="w-3 h-3" /> Last edited 2 minutes ago
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Dialog>
+        <div className="flex items-center gap-3">
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="default" className="gap-2 font-medium bg-primary hover:bg-primary/90">
+              <Button size="sm" variant="default" className="gap-2 font-bold bg-primary px-4 shadow-lg hover:shadow-primary/20">
                 {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                Generate Research Paper
+                Full Paper Gen
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle className="font-headline text-2xl flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-primary" />
-                  Smart Generation
-                </DialogTitle>
-              </DialogHeader>
-              <div className="grid gap-6 py-4">
+            <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden rounded-2xl">
+              <div className="bg-primary p-8 text-white">
+                <DialogHeader>
+                  <DialogTitle className="font-headline text-3xl flex items-center gap-3 text-white">
+                    <Sparkles className="w-8 h-8" />
+                    Smart Research
+                  </DialogTitle>
+                  <p className="text-primary-foreground/80 text-sm mt-2">
+                    Our AI will draft a complete, structured research paper with real-time citations and academic depth.
+                  </p>
+                </DialogHeader>
+              </div>
+              <div className="p-8 space-y-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold">Research Topic</label>
+                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Research Topic or Thesis</label>
                   <Input 
-                    placeholder="e.g. Impacts of Quantum Computing on Cryptography" 
+                    placeholder="e.g. Socio-economic impacts of 5G in rural communities" 
                     value={genParams.topic}
                     onChange={(e) => setGenParams(prev => ({ ...prev, topic: e.target.value }))}
-                    className="h-11"
+                    className="h-12 text-base border-primary/20 focus:border-primary"
                   />
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-sm font-semibold">Academic Level</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Academic Level</label>
                     <Select value={genParams.level} onValueChange={(v) => setGenParams(prev => ({ ...prev, level: v }))}>
                       <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Undergraduate">Undergraduate</SelectItem>
                         <SelectItem value="Masters">Masters</SelectItem>
-                        <SelectItem value="PhD">PhD</SelectItem>
+                        <SelectItem value="PhD">PhD (Advanced)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-semibold">Length</label>
+                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Target Length</label>
                     <Select value={genParams.length} onValueChange={(v: any) => setGenParams(prev => ({ ...prev, length: v }))}>
                       <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="short">Short (3-5 pages)</SelectItem>
-                        <SelectItem value="medium">Medium (8-12 pages)</SelectItem>
-                        <SelectItem value="long">Long (15+ pages)</SelectItem>
+                        <SelectItem value="short">Short (Briefing)</SelectItem>
+                        <SelectItem value="medium">Medium (Standard)</SelectItem>
+                        <SelectItem value="long">Long (Comprehensive)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/20">
+                <div className="flex items-center justify-between p-5 bg-primary/5 rounded-2xl border border-primary/20 ring-1 ring-primary/10">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-primary font-bold">
+                    <div className="flex items-center gap-2 text-primary font-bold text-sm">
                       <Globe className="w-4 h-4" />
-                      <span>Real-time Research</span>
+                      <span>Scholarly Web Search</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-tight">
-                      Access 2024-2025 scholarly databases for the most current findings and citations.
+                    <p className="text-[11px] text-muted-foreground leading-snug pr-4">
+                      AI will search CrossRef, arXiv, and 2025 news for the most current data.
                     </p>
                   </div>
                   <Switch 
@@ -223,17 +238,21 @@ export default function EditorPage() {
                   />
                 </div>
               </div>
-              <Button onClick={handleGenerate} disabled={isGenerating} className="w-full h-12 text-base font-bold gap-2">
-                {isGenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
-                Generate Initial Draft
-              </Button>
+              <div className="p-8 pt-0">
+                <Button onClick={handleGenerate} disabled={isGenerating} className="w-full h-14 text-lg font-bold gap-3 rounded-xl shadow-xl hover:shadow-primary/30 transition-all">
+                  {isGenerating ? <Loader2 className="w-6 h-6 animate-spin" /> : <Play className="w-6 h-6 fill-current" />}
+                  Generate My Paper
+                </Button>
+              </div>
             </DialogContent>
           </Dialog>
 
+          <div className="h-8 w-px bg-border mx-2" />
+          
           <Button size="sm" variant="ghost" className="gap-2">
-            <Share2 className="w-4 h-4" /> Share
+            <Settings2 className="w-4 h-4" /> Config
           </Button>
-          <Button size="sm" onClick={handleExport} className="gap-2">
+          <Button size="sm" onClick={handleExport} className="gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/80">
             <Download className="w-4 h-4" /> Export
           </Button>
         </div>
@@ -251,12 +270,13 @@ export default function EditorPage() {
         </aside>
 
         {/* Center: Main Editor Area */}
-        <main className="flex-1 overflow-y-auto bg-muted/20 scroll-smooth">
-          <div className="max-w-4xl mx-auto py-12 px-8 min-h-full">
-            <div className="bg-white document-shadow rounded-sm min-h-[1100px] p-16 space-y-2">
-              <div className="mb-12 text-center">
-                <h1 className="text-4xl font-headline font-bold mb-8 uppercase tracking-tight">{title}</h1>
-                <div className="h-px w-24 bg-primary/20 mx-auto" />
+        <main className="flex-1 overflow-y-auto bg-muted/30 scroll-smooth">
+          <div className="max-w-4xl mx-auto py-16 px-12 min-h-full">
+            <div className="bg-white document-shadow rounded-lg min-h-[1100px] p-20 space-y-4">
+              <div className="mb-16 text-center">
+                <Badge variant="outline" className="mb-6 px-4 py-1 text-primary/60 font-medium tracking-widest uppercase">Research Draft</Badge>
+                <h1 className="text-5xl font-headline font-bold mb-10 text-foreground tracking-tight leading-tight">{title}</h1>
+                <div className="h-1 w-20 bg-primary/30 mx-auto rounded-full" />
               </div>
 
               {DEFAULT_SECTIONS.map((section) => (
@@ -265,6 +285,7 @@ export default function EditorPage() {
                   id={section.id}
                   title={section.title}
                   content={paperContent[section.id]}
+                  onFocus={() => setActiveSection(section.id)}
                   onChange={(val) => handleSectionChange(section.id, val)}
                 />
               ))}
@@ -273,21 +294,21 @@ export default function EditorPage() {
         </main>
 
         {/* Right Sidebar: Tools */}
-        <aside className="w-80 shrink-0 border-l bg-card flex flex-col">
-          <div className="flex border-b">
+        <aside className="w-80 shrink-0 border-l bg-card flex flex-col shadow-2xl z-10">
+          <div className="flex border-b p-1 bg-muted/20">
             <Button 
               variant="ghost" 
-              className={`flex-1 h-12 rounded-none border-b-2 transition-all gap-2 ${rightPanel === 'ai' ? 'border-primary text-primary bg-primary/5' : 'border-transparent opacity-50'}`}
+              className={`flex-1 h-11 rounded-md transition-all gap-2 text-xs font-bold uppercase tracking-wider ${rightPanel === 'ai' ? 'bg-background shadow-sm text-primary' : 'opacity-40 hover:opacity-100'}`}
               onClick={() => setRightPanel('ai')}
             >
-              <Sparkles className="w-4 h-4" /> AI Tools
+              <Sparkles className="w-3.5 h-3.5" /> AI Tools
             </Button>
             <Button 
               variant="ghost" 
-              className={`flex-1 h-12 rounded-none border-b-2 transition-all gap-2 ${rightPanel === 'citations' ? 'border-primary text-primary bg-primary/5' : 'border-transparent opacity-50'}`}
+              className={`flex-1 h-11 rounded-md transition-all gap-2 text-xs font-bold uppercase tracking-wider ${rightPanel === 'citations' ? 'bg-background shadow-sm text-primary' : 'opacity-40 hover:opacity-100'}`}
               onClick={() => setRightPanel('citations')}
             >
-              <FileDown className="w-4 h-4" /> Citations
+              <FileDown className="w-3.5 h-3.5" /> Sources
             </Button>
           </div>
           

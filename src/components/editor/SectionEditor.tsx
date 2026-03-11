@@ -1,7 +1,6 @@
 "use client";
 
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 interface SectionEditorProps {
@@ -9,22 +8,30 @@ interface SectionEditorProps {
   title: string;
   content: string;
   onChange: (value: string) => void;
+  onFocus?: () => void;
   className?: string;
 }
 
-export function SectionEditor({ id, title, content, onChange, className }: SectionEditorProps) {
+export function SectionEditor({ id, title, content, onChange, onFocus, className }: SectionEditorProps) {
   return (
-    <div id={id} className={cn("space-y-4 py-8 border-b last:border-0", className)}>
+    <div 
+      id={id} 
+      className={cn(
+        "space-y-4 py-10 border-b last:border-0 transition-colors duration-300", 
+        className
+      )}
+    >
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-headline font-bold text-foreground/90 uppercase tracking-wide">
+        <h2 className="text-xl font-headline font-bold text-primary/80 uppercase tracking-widest">
           {title}
         </h2>
       </div>
       <Textarea
         value={content}
+        onFocus={onFocus}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[200px] text-lg leading-relaxed font-body border-none focus-visible:ring-0 bg-transparent resize-none p-0 shadow-none"
-        placeholder={`Write your ${title.toLowerCase()} here...`}
+        className="min-h-[150px] text-lg leading-relaxed font-body border-none focus-visible:ring-0 bg-transparent resize-none p-0 shadow-none placeholder:italic placeholder:opacity-30"
+        placeholder={`Start drafting your ${title.toLowerCase()}... Use the AI Writing Assistant on the right to expand your ideas.`}
       />
     </div>
   );
