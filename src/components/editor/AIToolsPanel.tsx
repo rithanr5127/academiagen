@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sparkles, Wand2, Type, Eraser, AlignLeft, FileText, Loader2, Globe, ArrowRight } from "lucide-react";
+import { Sparkles, Wand2, Type, Eraser, AlignLeft, FileText, Loader2, Globe, ArrowRight, Scale } from "lucide-react";
 import { enhancePaperContentWithAI, type EnhancePaperContentWithAIInput } from "@/ai/flows/enhance-paper-content-with-ai";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -21,67 +21,68 @@ export function AIToolsPanel({ selectedText, activeSectionId, onEnhanced }: AITo
   const tools = [
     { 
       id: 'realTimeResearch', 
-      label: 'Update with Live Data', 
+      label: 'Research Augmentation', 
       icon: Globe, 
       operation: 'realTimeResearch' as const, 
       highlight: true,
-      description: 'Search 2024-2025 databases'
+      description: 'Find 2024-2025 evidence'
+    },
+    { 
+      id: 'critique', 
+      label: 'Peer Review Critique', 
+      icon: Scale, 
+      operation: 'critique' as const,
+      highlight: true,
+      description: 'Find logical gaps or biases'
     },
     { 
       id: 'expand', 
-      label: 'Expand Section', 
+      label: 'Scholarly Expansion', 
       icon: AlignLeft, 
       operation: 'expand' as const,
-      description: 'Add depth and complexity'
+      description: 'Add theoretical depth'
     },
     { 
       id: 'rewriteAcademic', 
-      label: 'Formalize Tone', 
+      label: 'Formalize Prose', 
       icon: Sparkles, 
       operation: 'rewriteAcademic' as const,
-      description: 'Make it sound PhD-level'
+      description: 'PhD-level vocabulary'
     },
     { 
       id: 'improveClarity', 
-      label: 'Simplify Clarity', 
+      label: 'Clarify Arguments', 
       icon: Wand2, 
       operation: 'improveClarity' as const,
-      description: 'Better flow and logic'
+      description: 'Better logical flow'
     },
     { 
       id: 'correctGrammar', 
-      label: 'Proofread', 
+      label: 'Academic Polish', 
       icon: Type, 
       operation: 'correctGrammar' as const,
-      description: 'Grammar and style fix'
+      description: 'Grammar and scholarly style'
     },
     { 
       id: 'summarize', 
-      label: 'Summarize', 
+      label: 'Executive Summary', 
       icon: FileText, 
       operation: 'summarize' as const,
       description: 'Condense into core points'
-    },
-    { 
-      id: 'notesToParagraph', 
-      label: 'Notes to Prose', 
-      icon: Eraser, 
-      operation: 'notesToParagraph' as const,
-      description: 'Convert bullets to flow'
     },
   ];
 
   const handleEnhancement = async (operation: EnhancePaperContentWithAIInput['operation']) => {
     if (!selectedText) {
       toast({
-        title: "Selection Required",
-        description: "Click into an editor section or highlight text to enhance it.",
+        title: "Focus Required",
+        description: "Focus on a section or highlight text to use AI tools.",
         variant: "destructive",
       });
       return;
     }
 
-    setLoading(operation);
+    setLoading(toolIdFromOperation(operation));
     try {
       const result = await enhancePaperContentWithAI({ 
         text: selectedText, 
@@ -91,12 +92,12 @@ export function AIToolsPanel({ selectedText, activeSectionId, onEnhanced }: AITo
       onEnhanced(result.enhancedText);
       toast({
         title: "Section Enhanced",
-        description: `Successfully applied ${operation} logic.`,
+        description: `Successfully applied ${operation} logic to ${activeSectionId}.`,
       });
     } catch (error) {
       toast({
         title: "AI Processing Error",
-        description: "The AI was unable to complete the request. Please try a different section.",
+        description: "The AI was unable to complete the request.",
         variant: "destructive",
       });
     } finally {
@@ -104,17 +105,21 @@ export function AIToolsPanel({ selectedText, activeSectionId, onEnhanced }: AITo
     }
   };
 
+  const toolIdFromOperation = (op: string) => {
+    return tools.find(t => t.operation === op)?.id || op;
+  };
+
   return (
     <div className="flex flex-col h-full bg-card">
       <div className="p-5 border-b bg-muted/10">
         <div className="flex items-center justify-between mb-2">
-          <span className="font-headline font-bold text-xs uppercase tracking-widest text-muted-foreground">Contextual Tools</span>
+          <span className="font-headline font-bold text-xs uppercase tracking-widest text-muted-foreground">Contextual AI</span>
           <Badge variant="outline" className="text-[9px] bg-primary/5 text-primary border-primary/20">
-            {activeSectionId ? `Target: ${activeSectionId}` : 'Active Focus'}
+            {activeSectionId ? `Editing: ${activeSectionId}` : 'Select Section'}
           </Badge>
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          These tools target the {activeSectionId || 'section'} you are currently editing.
+          Tuned for {activeSectionId || 'academic writing'} standards.
         </p>
       </div>
       
@@ -154,8 +159,8 @@ export function AIToolsPanel({ selectedText, activeSectionId, onEnhanced }: AITo
       
       <div className="p-5 border-t bg-muted/5">
         <div className="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-tighter">
-          <Globe className="w-3 h-3" />
-          <span>Real-time Insight Engine v2.1</span>
+          <Sparkles className="w-3 h-3" />
+          <span>PhD-Level Intelligence v3.0</span>
         </div>
       </div>
     </div>

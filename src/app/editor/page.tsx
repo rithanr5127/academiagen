@@ -1,21 +1,21 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   Sparkles, 
   ChevronLeft, 
   ChevronRight, 
   Download, 
-  Share2, 
   Play, 
   Loader2,
   FileDown,
   Globe,
   Zap,
   History,
-  Settings2
+  Settings2,
+  Scale,
+  FileText as FileTextIcon
 } from "lucide-react";
 import { OutlinePanel } from "@/components/editor/OutlinePanel";
 import { SectionEditor } from "@/components/editor/SectionEditor";
@@ -34,17 +34,18 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import type { CitationStyle } from "@/lib/citation-formatter";
 
 const DEFAULT_SECTIONS = [
-  { id: 'abstract', title: 'Abstract' },
-  { id: 'introduction', title: 'Introduction' },
-  { id: 'literatureReview', title: 'Literature Review' },
-  { id: 'methodology', title: 'Methodology' },
-  { id: 'results', title: 'Results' },
-  { id: 'discussion', title: 'Discussion' },
-  { id: 'conclusion', title: 'Conclusion' },
-  { id: 'references', title: 'References' },
+  { id: 'abstract', title: 'Abstract', targetWords: 250 },
+  { id: 'introduction', title: 'Introduction', targetWords: 1000 },
+  { id: 'literatureReview', title: 'Literature Review', targetWords: 1500 },
+  { id: 'methodology', title: 'Methodology', targetWords: 800 },
+  { id: 'results', title: 'Results', targetWords: 1000 },
+  { id: 'discussion', title: 'Discussion', targetWords: 1200 },
+  { id: 'conclusion', title: 'Conclusion', targetWords: 500 },
+  { id: 'references', title: 'References', targetWords: 0 },
 ];
 
 export default function EditorPage() {
@@ -76,6 +77,20 @@ export default function EditorPage() {
     useRealTime: true,
   });
 
+  // Calculate statistics
+  const stats = useMemo(() => {
+    const wordCounts = Object.entries(paperContent).reduce((acc, [id, text]) => {
+      acc[id] = text.split(/\s+/).filter(Boolean).length;
+      return acc;
+    }, {} as Record<string, number>);
+
+    const totalWords = Object.values(wordCounts).reduce((a, b) => a + b, 0);
+    const completedSections = DEFAULT_SECTIONS.filter(s => (wordCounts[s.id] || 0) > 20).length;
+    const progress = (completedSections / (DEFAULT_SECTIONS.length - 1)) * 100;
+
+    return { wordCounts, totalWords, progress };
+  }, [paperContent]);
+
   const handleGenerate = async () => {
     if (!genParams.topic) {
       toast({ title: "Topic missing", description: "Please enter a research topic.", variant: "destructive" });
@@ -95,7 +110,7 @@ export default function EditorPage() {
       setDialogOpen(false);
       toast({ title: "Draft Generated", description: "Your scholarly paper draft is ready for review." });
     } catch (error) {
-      toast({ title: "Generation failed", description: "The AI encountered an error. Try adjusting your topic or toggling web research.", variant: "destructive" });
+      toast({ title: "Generation failed", description: "The AI encountered an error. Try adjusting your topic.", variant: "destructive" });
     } finally {
       setIsGenerating(false);
     }
@@ -108,9 +123,17 @@ export default function EditorPage() {
   const addReference = (citationString: string) => {
     setPaperContent(prev => ({
       ...prev,
-      references: prev.references ? prev.references + "\n\n" + citationString : citationString
+      references: prev.references ? prev.references + "\n" + citationString : citationString
     }));
-    toast({ title: "Reference Added", description: "The citation has been appended to your bibliography." });
+    toast({ title: "Reference Added", description: "Appended to bibliography." });
+  };
+
+  const insertInText = (inTextString: string) => {
+    setPaperContent(prev => ({
+      ...prev,
+      [activeSection]: prev[activeSection] ? prev[activeSection] + " " + inTextString : inTextString
+    }));
+    toast({ title: "Citation Inserted", description: `Added ${inTextString} to active section.` });
   };
 
   const scrollToSection = (id: string) => {
@@ -133,7 +156,7 @@ export default function EditorPage() {
     a.click();
     URL.revokeObjectURL(url);
     
-    toast({ title: "Export Successful", description: "Your research has been saved as a Markdown file." });
+    toast({ title: "Export Successful", description: "Paper saved as Markdown." });
   };
 
   return (
@@ -159,19 +182,34 @@ export default function EditorPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 className="h-7 font-headline font-bold text-base bg-transparent border-none focus-visible:ring-0 p-0 w-[400px]"
               />
-              <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                <History className="w-3 h-3" /> Last edited recently
-              </span>
+              <div className="flex items-center gap-3 mt-0.5">
+                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <FileTextIcon className="w-3 h-3" /> {stats.totalWords} words
+                </span>
+                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <History className="w-3 h-3" /> Auto-saved
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-4 mr-4 px-4 py-2 bg-muted/30 rounded-full border border-border/50">
+             <div className="flex flex-col gap-1 w-24">
+                <div className="flex justify-between text-[8px] font-bold uppercase tracking-tighter opacity-60">
+                   <span>Research Health</span>
+                   <span>{Math.round(stats.progress)}%</span>
+                </div>
+                <Progress value={stats.progress} className="h-1" />
+             </div>
+          </div>
+
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button size="sm" variant="default" className="gap-2 font-bold bg-primary px-4 shadow-lg hover:shadow-primary/20">
                 {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                Full Paper Gen
+                Generate Draft
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden rounded-2xl">
@@ -179,18 +217,18 @@ export default function EditorPage() {
                 <DialogHeader>
                   <DialogTitle className="font-headline text-3xl flex items-center gap-3 text-white">
                     <Sparkles className="w-8 h-8" />
-                    Smart Research
+                    AI Paper Architect
                   </DialogTitle>
                   <p className="text-primary-foreground/80 text-sm mt-2">
-                    Our AI will draft a complete, structured research paper with real-time citations and academic depth.
+                    Generate a high-quality academic draft with real-time web research and citations.
                   </p>
                 </DialogHeader>
               </div>
               <div className="p-8 space-y-6">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Research Topic or Thesis</label>
+                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Thesis or Topic</label>
                   <Input 
-                    placeholder="e.g. Socio-economic impacts of 5G in rural communities" 
+                    placeholder="e.g. Socio-economic impacts of AI in healthcare" 
                     value={genParams.topic}
                     onChange={(e) => setGenParams(prev => ({ ...prev, topic: e.target.value }))}
                     className="h-12 text-base border-primary/20 focus:border-primary"
@@ -205,18 +243,19 @@ export default function EditorPage() {
                       <SelectContent>
                         <SelectItem value="Undergraduate">Undergraduate</SelectItem>
                         <SelectItem value="Masters">Masters</SelectItem>
-                        <SelectItem value="PhD">PhD (Advanced)</SelectItem>
+                        <SelectItem value="PhD">PhD</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Target Length</label>
-                    <Select value={genParams.length} onValueChange={(v: any) => setGenParams(prev => ({ ...prev, length: v }))}>
+                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Citation Style</label>
+                    <Select value={citationStyle} onValueChange={(v: any) => setCitationStyle(v)}>
                       <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="short">Short (Briefing)</SelectItem>
-                        <SelectItem value="medium">Medium (Standard)</SelectItem>
-                        <SelectItem value="long">Long (Comprehensive)</SelectItem>
+                        <SelectItem value="APA">APA 7th</SelectItem>
+                        <SelectItem value="MLA">MLA 9th</SelectItem>
+                        <SelectItem value="IEEE">IEEE</SelectItem>
+                        <SelectItem value="Chicago">Chicago</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -226,10 +265,10 @@ export default function EditorPage() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-primary font-bold text-sm">
                       <Globe className="w-4 h-4" />
-                      <span>Scholarly Web Search</span>
+                      <span>Live Scholarly Search</span>
                     </div>
                     <p className="text-[11px] text-muted-foreground leading-snug pr-4">
-                      AI will search CrossRef, arXiv, and 2025 news for the most current data.
+                      Integrates the latest 2024-2025 research data directly into your text.
                     </p>
                   </div>
                   <Switch 
@@ -241,7 +280,7 @@ export default function EditorPage() {
               <div className="p-8 pt-0">
                 <Button onClick={handleGenerate} disabled={isGenerating} className="w-full h-14 text-lg font-bold gap-3 rounded-xl shadow-xl hover:shadow-primary/30 transition-all">
                   {isGenerating ? <Loader2 className="w-6 h-6 animate-spin" /> : <Play className="w-6 h-6 fill-current" />}
-                  Generate My Paper
+                  Architect My Paper
                 </Button>
               </div>
             </DialogContent>
@@ -250,7 +289,7 @@ export default function EditorPage() {
           <div className="h-8 w-px bg-border mx-2" />
           
           <Button size="sm" variant="ghost" className="gap-2">
-            <Settings2 className="w-4 h-4" /> Config
+            <Settings2 className="w-4 h-4" /> Style: {citationStyle}
           </Button>
           <Button size="sm" onClick={handleExport} className="gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/80">
             <Download className="w-4 h-4" /> Export
@@ -265,6 +304,7 @@ export default function EditorPage() {
           <OutlinePanel 
             sections={DEFAULT_SECTIONS} 
             activeSection={activeSection} 
+            wordCounts={stats.wordCounts}
             onNavigate={scrollToSection} 
           />
         </aside>
@@ -274,7 +314,7 @@ export default function EditorPage() {
           <div className="max-w-4xl mx-auto py-16 px-12 min-h-full">
             <div className="bg-white document-shadow rounded-lg min-h-[1100px] p-20 space-y-4">
               <div className="mb-16 text-center">
-                <Badge variant="outline" className="mb-6 px-4 py-1 text-primary/60 font-medium tracking-widest uppercase">Research Draft</Badge>
+                <Badge variant="outline" className="mb-6 px-4 py-1 text-primary/60 font-medium tracking-widest uppercase">Scholarly Working Paper</Badge>
                 <h1 className="text-5xl font-headline font-bold mb-10 text-foreground tracking-tight leading-tight">{title}</h1>
                 <div className="h-1 w-20 bg-primary/30 mx-auto rounded-full" />
               </div>
@@ -285,6 +325,7 @@ export default function EditorPage() {
                   id={section.id}
                   title={section.title}
                   content={paperContent[section.id]}
+                  wordCount={stats.wordCounts[section.id] || 0}
                   onFocus={() => setActiveSection(section.id)}
                   onChange={(val) => handleSectionChange(section.id, val)}
                 />
@@ -301,14 +342,14 @@ export default function EditorPage() {
               className={`flex-1 h-11 rounded-md transition-all gap-2 text-xs font-bold uppercase tracking-wider ${rightPanel === 'ai' ? 'bg-background shadow-sm text-primary' : 'opacity-40 hover:opacity-100'}`}
               onClick={() => setRightPanel('ai')}
             >
-              <Sparkles className="w-3.5 h-3.5" /> AI Tools
+              <Sparkles className="w-3.5 h-3.5" /> AI Suite
             </Button>
             <Button 
               variant="ghost" 
               className={`flex-1 h-11 rounded-md transition-all gap-2 text-xs font-bold uppercase tracking-wider ${rightPanel === 'citations' ? 'bg-background shadow-sm text-primary' : 'opacity-40 hover:opacity-100'}`}
               onClick={() => setRightPanel('citations')}
             >
-              <FileDown className="w-3.5 h-3.5" /> Sources
+              <FileDown className="w-3.5 h-3.5" /> Research
             </Button>
           </div>
           
@@ -323,6 +364,7 @@ export default function EditorPage() {
               <CitationPanel 
                 paperContent={paperContent[activeSection] || ""} 
                 onAddCitation={addReference}
+                onInsertInText={insertInText}
                 citationStyle={citationStyle}
               />
             )}

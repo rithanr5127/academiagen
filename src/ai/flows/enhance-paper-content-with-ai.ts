@@ -22,6 +22,7 @@ const EnhancePaperContentWithAIInputSchema = z.object({
       'summarize',
       'notesToParagraph',
       'realTimeResearch',
+      'critique',
     ])
       .describe(
         'The type of AI writing operation to perform.'
@@ -85,6 +86,7 @@ CRITICAL REQUIREMENTS:
 - Maintain third-person perspective.
 - Tailor your response to the specific section type provided (e.g., Abstract should be concise, Methodology should be precise).
 - If 'realTimeResearch' is the operation, you MUST use the 'webSearch' tool.
+- If 'critique' is the operation, highlight potential weaknesses, logical gaps, or areas needing more evidence within the text using bracketed notes.
 - Do not repeat the prompt instructions.`,
   prompt: `Section Context: {{{sectionName}}}
 Instruction:
@@ -127,6 +129,9 @@ const enhancePaperContentWithAIFlow = ai.defineFlow(
         break;
       case 'realTimeResearch':
         instruction = "Execute a web search for the latest 2024-2025 developments. Integrate these new findings, statistics, or scholarly perspectives directly into the text.";
+        break;
+      case 'critique':
+        instruction = "Critique this section as if you were a PhD peer reviewer. Identify weak arguments, missing evidence, or stylistic inconsistencies. Insert your critique points within the text using [CRITIQUE: ...] tags.";
         break;
     }
 
