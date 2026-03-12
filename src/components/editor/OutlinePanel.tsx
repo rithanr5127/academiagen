@@ -2,7 +2,7 @@
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { ListTree, FileText, CheckCircle2 } from "lucide-react";
+import { ListTree, FileText, CheckCircle2, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface OutlinePanelProps {
@@ -13,6 +13,8 @@ interface OutlinePanelProps {
 }
 
 export function OutlinePanel({ sections, activeSection, wordCounts, onNavigate }: OutlinePanelProps) {
+  const totalWords = Object.values(wordCounts).reduce((a, b) => a + b, 0);
+
   return (
     <div className="flex flex-col h-full bg-card border-r">
       <div className="p-4 border-b bg-muted/30 flex items-center gap-2">
@@ -51,9 +53,12 @@ export function OutlinePanel({ sections, activeSection, wordCounts, onNavigate }
         </div>
       </ScrollArea>
       <div className="p-4 border-t bg-muted/20">
-        <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground">
-          <Scale className="w-3 h-3" />
-          <span>Total Draft Wordcount</span>
+        <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
+          <div className="flex items-center gap-2">
+            <Scale className="w-3 h-3" />
+            <span>Draft Total</span>
+          </div>
+          <span className="font-mono text-primary">{totalWords} words</span>
         </div>
       </div>
     </div>
