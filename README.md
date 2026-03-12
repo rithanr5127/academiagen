@@ -32,7 +32,7 @@ AcademiaGen is a high-performance research paper generator and editor built with
 
 1. **Clone the repository**:
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/rithanr5127/academiagen.git
    cd academiagen
    ```
 
@@ -65,4 +65,4 @@ AcademiaGen is a high-performance research paper generator and editor built with
 
 ## ⚖️ License
 
-MIT License. Built for the future of ethical AI-assisted research.
+MIT License. See the [LICENSE](./LICENSE) file for details. Built for the future of ethical AI-assisted research.
