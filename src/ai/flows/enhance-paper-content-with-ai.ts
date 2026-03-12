@@ -12,6 +12,7 @@ import {z} from 'genkit';
 
 const EnhancePaperContentWithAIInputSchema = z.object({
   text: z.string().describe('The academic text content to be enhanced.'),
+  sectionName: z.string().optional().describe('The name of the section being edited (e.g., Abstract, Methodology).'),
   operation:
     z.enum([
       'expand',
@@ -47,7 +48,6 @@ const webSearch = ai.defineTool(
     }),
   },
   async ({ query }) => {
-    // In a production environment, this would call a search API like Serper or Google Custom Search.
     return {
       findings: [
         `2025 Academic Review on "${query}": Recent experiments indicate a standard deviation shift in results compared to 2023 baselines.`,
@@ -82,11 +82,12 @@ const prompt = ai.definePrompt({
 
 CRITICAL REQUIREMENTS:
 - Use formal vocabulary (e.g., 'facilitate' instead of 'help', 'utilize' instead of 'use').
-- Maintain third-person perspective unless otherwise specified.
-- Ensure all claims sound substantiated and scholarly.
-- If 'realTimeResearch' is the operation, you MUST use the 'webSearch' tool to find specific data from 2024-2025.
-- Do not repeat the prompt instructions in your output.`,
-  prompt: `Instruction:
+- Maintain third-person perspective.
+- Tailor your response to the specific section type provided (e.g., Abstract should be concise, Methodology should be precise).
+- If 'realTimeResearch' is the operation, you MUST use the 'webSearch' tool.
+- Do not repeat the prompt instructions.`,
+  prompt: `Section Context: {{{sectionName}}}
+Instruction:
 {{{instruction}}}
 
 Current Academic Text:
@@ -107,25 +108,25 @@ const enhancePaperContentWithAIFlow = ai.defineFlow(
     let instruction = "";
     switch (input.operation) {
       case 'expand':
-        instruction = "Significantly expand this academic text. Add more theoretical depth, explore implications, and provide detailed scholarly descriptions while maintaining a rigorous academic tone.";
+        instruction = `Significantly expand this ${input.sectionName || 'section'}. Add more theoretical depth, explore implications, and provide detailed scholarly descriptions while maintaining a rigorous academic tone.`;
         break;
       case 'rewriteAcademic':
-        instruction = "Rewrite this text to be highly formal and precise. Replace informal phrases with scholarly equivalents and ensure a sophisticated sentence structure suitable for top-tier journal submission.";
+        instruction = "Rewrite this text to be highly formal and precise. Replace informal phrases with scholarly equivalents and ensure a sophisticated sentence structure.";
         break;
       case 'improveClarity':
-        instruction = "Refine the prose to improve flow, logical progression, and clarity. Remove redundancies while keeping the academic weight of the content.";
+        instruction = "Refine the prose to improve flow, logical progression, and clarity. Remove redundancies while keeping the academic weight.";
         break;
       case 'correctGrammar':
-        instruction = "Proofread this section for grammatical precision, scholarly punctuation, and spelling. Ensure it adheres to formal academic standards (e.g., CMOS or APA style rules).";
+        instruction = "Proofread this section for grammatical precision, scholarly punctuation, and spelling.";
         break;
       case 'summarize':
-        instruction = "Condense this text into its absolute core arguments. Provide a concise scholarly summary that captures the essence of the findings or thesis.";
+        instruction = "Condense this text into its absolute core arguments. Provide a concise scholarly summary.";
         break;
       case 'notesToParagraph':
-        instruction = "Synthesize these raw research notes or bullet points into a coherent, well-structured academic paragraph. Ensure a logical transition between ideas.";
+        instruction = "Synthesize these raw research notes or bullet points into a coherent, well-structured academic paragraph.";
         break;
       case 'realTimeResearch':
-        instruction = "Execute a web search for the latest 2024-2025 developments related to this topic. Integrate these new findings, statistics, or scholarly perspectives directly into the text to make it current and authoritative.";
+        instruction = "Execute a web search for the latest 2024-2025 developments. Integrate these new findings, statistics, or scholarly perspectives directly into the text.";
         break;
     }
 

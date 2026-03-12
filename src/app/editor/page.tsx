@@ -160,7 +160,7 @@ export default function EditorPage() {
                 className="h-7 font-headline font-bold text-base bg-transparent border-none focus-visible:ring-0 p-0 w-[400px]"
               />
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                <History className="w-3 h-3" /> Last edited 2 minutes ago
+                <History className="w-3 h-3" /> Last edited recently
               </span>
             </div>
           </div>
@@ -315,12 +315,13 @@ export default function EditorPage() {
           <div className="flex-1 overflow-hidden">
             {rightPanel === 'ai' ? (
               <AIToolsPanel 
-                selectedText={paperContent[activeSection] || paperContent['introduction']} 
+                selectedText={paperContent[activeSection] || ""} 
+                activeSectionId={activeSection}
                 onEnhanced={(txt) => handleSectionChange(activeSection, txt)}
               />
             ) : (
               <CitationPanel 
-                paperContent={paperContent[activeSection] || paperContent['abstract'] || paperContent['introduction']} 
+                paperContent={paperContent[activeSection] || ""} 
                 onAddCitation={addReference}
                 citationStyle={citationStyle}
               />

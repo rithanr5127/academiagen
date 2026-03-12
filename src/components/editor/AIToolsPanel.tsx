@@ -10,10 +10,11 @@ import { Badge } from "@/components/ui/badge";
 
 interface AIToolsPanelProps {
   selectedText: string;
+  activeSectionId?: string;
   onEnhanced: (text: string) => void;
 }
 
-export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
+export function AIToolsPanel({ selectedText, activeSectionId, onEnhanced }: AIToolsPanelProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState<string | null>(null);
 
@@ -82,7 +83,11 @@ export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
 
     setLoading(operation);
     try {
-      const result = await enhancePaperContentWithAI({ text: selectedText, operation });
+      const result = await enhancePaperContentWithAI({ 
+        text: selectedText, 
+        operation,
+        sectionName: activeSectionId?.charAt(0).toUpperCase() + (activeSectionId?.slice(1) || "")
+      });
       onEnhanced(result.enhancedText);
       toast({
         title: "Section Enhanced",
@@ -104,10 +109,12 @@ export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
       <div className="p-5 border-b bg-muted/10">
         <div className="flex items-center justify-between mb-2">
           <span className="font-headline font-bold text-xs uppercase tracking-widest text-muted-foreground">Contextual Tools</span>
-          <Badge variant="outline" className="text-[9px] bg-primary/5 text-primary border-primary/20">Active Focus</Badge>
+          <Badge variant="outline" className="text-[9px] bg-primary/5 text-primary border-primary/20">
+            {activeSectionId ? `Target: ${activeSectionId}` : 'Active Focus'}
+          </Badge>
         </div>
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          These tools target the section you are currently editing. Use them to refine your draft.
+          These tools target the {activeSectionId || 'section'} you are currently editing.
         </p>
       </div>
       
@@ -148,7 +155,7 @@ export function AIToolsPanel({ selectedText, onEnhanced }: AIToolsPanelProps) {
       <div className="p-5 border-t bg-muted/5">
         <div className="flex items-center gap-2 text-primary font-bold text-[10px] uppercase tracking-tighter">
           <Globe className="w-3 h-3" />
-          <span>Real-time Insight Engine v2.0</span>
+          <span>Real-time Insight Engine v2.1</span>
         </div>
       </div>
     </div>
